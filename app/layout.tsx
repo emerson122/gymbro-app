@@ -12,8 +12,8 @@ const body = Inter({ subsets: ["latin"], variable: "--font-body" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "GymBro — tu racha no se toca",
-  description: "Seguimiento de entrenamiento, racha y nutrición con recordatorios por Telegram.",
+  title: "GymBro — Plan semanal",
+  description: "Seguimiento de entrenamiento, técnica y nutrición con recordatorios por Telegram.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

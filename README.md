@@ -1,139 +1,24 @@
-# GymBro — app de entrenamiento con racha + bot de Telegram
+# GymBro · Plan semanal
 
-App en Next.js 16 (App Router) pensada para desplegarse en Vercel gratis. Lleva
-tu racha estilo Duolingo, arma rutinas con lo que tenés (bandas, mancuernas de
-10 y 30 lb, bicicleta estática), te muestra en un diagrama qué músculo estás
-trabajando, sugiere snacks nocturnos altos en agua/fibra, te recuerda tomar
-colágeno/proteína, y un bot de Telegram te persigue antes de medianoche para
-que no pierdas la racha.
+App personal Next.js para Honduras. La portada funciona sin cuenta en el navegador. Los datos locales se guardan en ese navegador, no en el repositorio. El servidor sincroniza un solo perfil privado de Telegram.
 
-## ⚠️ Antes que nada: tu token
+## Entrenar
 
-Pegaste el token del bot en un chat, así que ya quedó expuesto. Andá a
-[@BotFather](https://t.me/BotFather) → `/mybots` → tu bot → **API Token** →
-**Revoke current token**, y usá el nuevo. Nunca lo pongas directo en el
-código: siempre como variable de entorno.
+- Ganar músculo programa 50,000 pasos y perder peso 60,000. Ambos planes incluyen dos sesiones cortas de fuerza y dos largas. El cambio afecta los días sin registro. Los pasos se anotan manualmente.
+- Tocá el nombre de un ejercicio para abrir instrucciones, video público externo, notas y autoevaluación. La pestaña Técnica usa tus marcas, no analiza imágenes ni diagnostica lesiones.
+- El cierre del día es una declaración manual de cumplimiento. Las series y los pasos son objetivos orientativos. Una omisión por agenda el martes o jueves, sin ejercicios ni dudas marcados, se mueve al siguiente día libre si no se registró todavía. Nunca se suman dos rutinas. Si la omisión es por dolor o enfermedad se conserva el descanso.
+- El historial nuevo es independiente de los registros anteriores. El peso y las meriendas siguen disponibles desde Ajustes una vez conectado.
 
-## Por qué Upstash y no "todo en la URL"
+## Telegram y Vercel
 
-Pensaste en meter el estado en base64 en la URL para no necesitar base de
-datos. Funciona para compartir un link, pero **no sirve para el bot**: los
-recordatorios los dispara un cron de Vercel a las 10pm, y ese cron no tiene
-forma de leer una URL que solo existe en tu navegador. Necesita algo que
-pueda leer/escribir desde el servidor.
+Conservá la integración GitHub de main y el proyecto Vercel existente. En producción se usan las variables privadas TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, CRON_SECRET, UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN. Nunca publiques sus valores. Rotá cualquier token divulgado usando BotFather. Si no había chat privado vinculado, definí TELEGRAM_CHAT_ID con el identificador numérico del propietario. Esta variable tiene prioridad sobre el chat guardado. No se permite que otro chat se apropie del bot con /start. APP_URL es opcional para un dominio propio.
 
-La solución más simple y gratis: **Upstash Redis**. Se integra directo con
-Vercel, no pide tarjeta, y el plan gratis (500,000 comandos/mes) sobra por
-mucho para un solo usuario. Es literalmente un diccionario en la nube.
+El webhook existente sigue en /api/telegram/webhook?secret=VALOR_PRIVADO. Si instalás desde cero, registralo mediante setWebhook de Telegram desde un entorno privado y comprobá getWebhookInfo. No pongás la URL con el secreto en el repositorio.
 
-## 1. Requisitos
+1. En el chat privado asociado enviá /vincular. Pegá el código en Ajustes de la web. Vence en 10 minutos y se consume una vez. La sesión dura 60 días. Al importar se conservan los días existentes del servidor.
+2. Enviá /hoy para consultar la rutina y /semana para ver el balance. /entrene confirma manualmente el día y sus ejercicios. Volvé a cargar la página tras registrar desde otro dispositivo. /snack y /cai se conservan.
+3. Vercel Cron ejecuta /api/cron/reminder a las 02 UTC en producción. En Honduras corresponde a las 20 h del día anterior, con hasta una hora de variación en Hobby. Se omiten días cerrados y se bloquean duplicados. Ajustes muestra el último envío aceptado por Telegram. Un fallo queda visible en los logs de Vercel. Los avisos antiguos de racha y nutrición ya no están programados.
 
-- Cuenta de [GitHub](https://github.com)
-- Cuenta de [Vercel](https://vercel.com) (podés entrar con GitHub)
-- Tu bot ya creado: `@MyGymBroRat_bot` ✅ (regenerá el token primero)
+## Desarrollo
 
-## 2. Subir el código a GitHub
-
-```bash
-cd gymbro-app
-git init
-git add .
-git commit -m "gymbro app"
-gh repo create gymbro-app --private --source=. --push
-# o subilo a mano desde github.com/new si no tenés gh cli
-```
-
-## 3. Desplegar en Vercel
-
-1. En [vercel.com/new](https://vercel.com/new), importá el repo `gymbro-app`.
-2. Antes de darle "Deploy", andá a **Storage** → **Create Database** →
-   **Upstash** → **Redis**. Conectala al proyecto: esto crea solo las
-   variables `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`.
-3. En **Settings → Environment Variables** agregá:
-   - `TELEGRAM_BOT_TOKEN` — el token nuevo que generaste en BotFather
-   - `CRON_SECRET` — cualquier string random largo (ej. generalo con
-     `openssl rand -hex 24`)
-   - `TELEGRAM_WEBHOOK_SECRET` — otro string random distinto
-4. Dale **Deploy**.
-
-## 4. Conectar el webhook de Telegram
-
-Ya con la app desplegada (te va a dar una URL tipo
-`https://gymbro-app.vercel.app`), corré esto una sola vez desde tu compu
-(reemplazando TOKEN y los secretos):
-
-```bash
-curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://TU-APP.vercel.app/api/telegram/webhook?secret=<TELEGRAM_WEBHOOK_SECRET>"
-```
-
-Después escribile `/start` a tu bot en Telegram. Eso guarda tu chat ID
-automáticamente. También podés confirmarlo o pegarlo a mano en la pestaña
-**Ajustes** de la app.
-
-## 5. Los recordatorios
-
-`vercel.json` ya trae 5 cron jobs (Vercel Hobby permite hasta 100 por
-proyecto, uno por día cada uno):
-
-| Hora Honduras | Qué hace |
-|---|---|
-| 8:00 pm | Recordatorio de colágeno/proteína + snack sugerido |
-| 10:00 pm | Aviso si no has entrenado |
-| 10:30 pm | Insiste |
-| 11:00 pm | Se pone urgente |
-| 11:30 pm | Última llamada antes de perder la racha |
-
-Nota real de Vercel: en el plan gratis, un cron programado para una hora
-puede disparar en cualquier momento dentro de esa hora (no al minuto exacto).
-Para esto no importa — son avisos, no cirugía.
-
-Si en algún momento ya no querés que te moleste tan seguido, editá
-`vercel.json` y quitá las etapas que no necesitás, luego hacé commit + push
-(Vercel redespliega solo).
-
-## 6. Desarrollo local
-
-```bash
-npm install
-npm run dev
-```
-
-No necesitás Upstash para esto. Si no hay credenciales configuradas, la app
-guarda tu progreso sola en `.data/state.local.json` (ya está en
-`.gitignore`, no se sube a GitHub). Vas a ver un aviso amarillo en la
-terminal avisándote de esto — es normal, no es un error. Cuando conectes
-Upstash (paso 3), ese aviso desaparece y ahí sí tu progreso queda guardado
-de verdad, accesible desde cualquier dispositivo.
-
-Si querés simular las variables de producción en local (por ejemplo para
-probar el bot), copiá `.env.example` a `.env.local` y llenalo.
-
-### Si la pantalla se queda en "Cargando tu progreso…"
-
-Eso pasaba en una versión anterior cuando `/api/state` fallaba sin avisar.
-Ya está arreglado: ahora, si algo falla, la app te muestra el error real en
-pantalla con un botón de "Reintentar" en vez de quedarse muda. Si lo ves,
-revisá la terminal donde corre `npm run dev` — ahí va a estar la causa.
-
-## Estructura
-
-- `lib/exercises.ts` — catálogo de ejercicios armado con tu equipo real
-  (2 bandas, mancuerna de 10 lb, mancuernas de 30 lb como meta a desbloquear,
-  bicicleta). Sube de dificultad con tu nivel.
-- `lib/gamification.ts` — XP, niveles, racha, y el tono del resumen semanal
-  (orgulloso / neutral / decepcionado-pero-motivador).
-- `lib/snacks.ts` — opciones nocturnas altas en agua/fibra + recordatorio de
-  colágeno.
-- `components/MuscleDiagram.tsx` — el diagrama corporal que se ilumina según
-  el músculo que estás trabajando.
-- `app/api/telegram/webhook` — procesa los comandos del bot (`/hoy`,
-  `/entrene`, `/cai`, `/snack`, `/racha`).
-- `app/api/cron/*` — lo que dispara Vercel Cron todos los días.
-
-## Nota de salud
-
-Mencionaste que estás desarrollando resistencia a la insulina — no está de
-más comentarlo con un médico antes de arrancar fuerte, sobre todo para que te
-confirme que el cardio en bici y el déficit calórico que busques sean
-seguros para vos. La app te acompaña con la constancia, pero no reemplaza
-ese chequeo.
+Usá Node 22.18+ y npm ci, npm run dev o npm run build. Para probar la planificación ejecutá node --test tests/plan.mjs. Los videos se abren en YouTube y pueden cambiar de disponibilidad.

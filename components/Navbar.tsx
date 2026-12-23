@@ -4,14 +4,15 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   { href: "/", label: "Hoy", icon: "🔥" },
-  { href: "/workout", label: "Rutina", icon: "🏋️" },
+  { href: "/?view=week", label: "Rutina", icon: "🏋️" },
   { href: "/snacks", label: "Antojo", icon: "🥒" },
-  { href: "/calendar", label: "Calendario", icon: "📅" },
-  { href: "/settings", label: "Ajustes", icon: "⚙️" },
+  { href: "/?view=stats", label: "Calendario", icon: "📅" },
+  { href: "/?view=settings", label: "Ajustes", icon: "⚙️" },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
+  if(pathname === "/")return null;
   return (
     <>
       <header className="px-4 sm:px-6 pt-6 pb-2 flex items-center justify-between">

@@ -4,7 +4,6 @@ import { UserState } from "@/lib/types";
 
 export default function SettingsPage() {
   const [state, setState] = useState<UserState | null>(null);
-  const [chatId, setChatId] = useState("");
   const [weight, setWeight] = useState("");
   const [goal, setGoal] = useState("");
   const [saved, setSaved] = useState(false);
@@ -18,7 +17,6 @@ export default function SettingsPage() {
       })
       .then((s: UserState) => {
         setState(s);
-        setChatId(s.telegramChatId || "");
         setWeight(String(s.currentWeightLb));
         setGoal(String(s.goalWeightLb));
       })
@@ -30,7 +28,6 @@ export default function SettingsPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        telegramChatId: chatId || null,
         currentWeightLb: weight ? Number(weight) : undefined,
         goalWeightLb: goal ? Number(goal) : undefined,
       }),
@@ -51,19 +48,8 @@ export default function SettingsPage() {
       </div>
 
       <div className="bg-surface border border-line rounded-2xl p-5 space-y-3">
-        <label className="block">
-          <span className="text-sm text-muted">Chat ID de Telegram</span>
-          <input
-            value={chatId}
-            onChange={(e) => setChatId(e.target.value)}
-            placeholder="ej. 2120694641"
-            className="mt-1 w-full bg-surface2 border border-line rounded-lg px-3 py-2.5 text-paper font-mono text-sm outline-none focus:border-flame"
-          />
-        </label>
-        <p className="text-xs text-muted leading-relaxed">
-          Escribile <span className="font-mono text-lime">/start</span> a tu bot en Telegram y se
-          guarda solo. Si querés hacerlo a mano, tu chat ID también aparece cuando le escribes.
-        </p>
+        <a href="/?view=settings">Gestionar Telegram →</a>
+
       </div>
 
       <div className="bg-surface border border-line rounded-2xl p-5 space-y-4">

@@ -1,41 +1,36 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { getPlan, owner, link } from "@/lib/private";
+import { reminder, todayHN } from "@/lib/plan";
+import { redis } from "@/lib/redis";
 import { sendTelegramMessage } from "@/lib/telegram";
-import { getState, rolloverStreakIfNewDay, hnDateStr } from "@/lib/state";
-
 export const dynamic = "force-dynamic";
-
-const MESSAGES: Record<string, (streak: number) => string> = {
-  "1": (streak) =>
-    `⏰ 10pm. Todavía no marcás tu entrenamiento de hoy.\nLlevás ${streak} día(s) de racha 🔥 — escribime /hoy para ver tu rutina, no toma mucho.`,
-  "2": (streak) =>
-    `⏰ 10:30pm. Sigo sin ver tu entrenamiento de hoy.\nTu racha de ${streak} día(s) está en juego. Aunque sea algo corto — /hoy y vamos.`,
-  "3": (streak) =>
-    `🚨 11pm. Quedan menos de 2 horas y tu racha de ${streak} día(s) se puede romper.\nNo necesitás una rutina perfecta, solo NO CERO. /hoy`,
-  "4": (streak) =>
-    `🚨🚨 11:30pm — ÚLTIMA LLAMADA.\nEn 30 minutos perdés tu racha de ${streak} día(s). Aunque sean 5 minutos de banda elástica, mandá /entrene y no la perdás.`,
-};
-
 export async function GET(req: NextRequest) {
-  const auth = req.headers.get("authorization");
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ ok: false }, { status: 401 });
+  if (
+    !process.env.CRON_SECRET ||
+    req.headers.get("authorization") !== "Bearer " + process.env.CRON_SECRET
+  )
+    return Response.json({ ok: false }, { status: 401 });
+  if (!redis || !process.env.TELEGRAM_BOT_TOKEN)
+    return Response.json({ ok: false }, { status: 503 });
+  const id = await owner(),
+    p = await getPlan(),
+    d = todayHN(),
+    key = "gymbro:notify:" + d;
+  if (!id || !p.alerts || p.days[d]?.complete || p.days[d]?.reason)
+    return Response.json({ skipped: true });
+  if (!(await redis.set(key, "sending", { nx: true, ex: 300 })))
+    return Response.json({ duplicate: true });
+  try {
+    const r = await sendTelegramMessage(id, reminder(p, d) + "\n" + link(), {
+      parse_mode: undefined,
+      disable_web_page_preview: true,
+    });
+    if (!r.ok) throw Error();
+  } catch {
+    await redis.del(key);
+    return Response.json({ ok: false }, { status: 502 });
   }
-
-  const stage = req.nextUrl.searchParams.get("stage") || "1";
-  const state = rolloverStreakIfNewDay(await getState());
-
-  if (!state.telegramChatId) {
-    return NextResponse.json({ ok: true, skipped: "no chat linked" });
-  }
-
-  const today = hnDateStr();
-  const alreadyDone = state.lastCheckInDate === today && state.todayDone;
-  if (alreadyDone) {
-    return NextResponse.json({ ok: true, skipped: "already done today" });
-  }
-
-  const build = MESSAGES[stage] || MESSAGES["1"];
-  await sendTelegramMessage(state.telegramChatId, build(state.streak));
-
-  return NextResponse.json({ ok: true, stage, sent: true });
+  await redis.set(key, "sent", { ex: 172800 });
+  await redis.set("gymbro:lastSent", d);
+  return Response.json({ sent: true });
 }

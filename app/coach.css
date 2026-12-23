@@ -1,0 +1,415 @@
+body:has(.coach) {
+  background: #0b0e10;
+  color: #f4f6f5;
+}
+.coach {
+  --lime: #c2f970;
+  --panel: #171b1e;
+  --line: #2b3135;
+  --dim: #a6b0b6;
+  max-width: 660px;
+  margin: auto;
+  font-size: 15px;
+  padding-bottom: 40px;
+}
+.coach :is(button, a, .line, .between, .disc) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.coach button {
+  min-height: 40px;
+  transition:
+    color 0.18s,
+    background 0.18s;
+}
+.coach button:disabled {
+  opacity: 0.55;
+}
+.coach button:hover:not(:disabled),
+.coach a,
+.coach em {
+  color: var(--lime);
+  font-style: normal;
+}
+.coach .between {
+  display: flex;
+  justify-content: space-between;
+}
+.coach header {
+  padding: 20px 0 26px;
+}
+.coach .brand {
+  font-weight: 950;
+  font-style: italic;
+  font-size: 23px;
+  letter-spacing: -1.3px;
+  gap: 0;
+}
+.brand span,
+.connect svg,
+.coach .now {
+  color: var(--lime);
+}
+.brand i {
+  background: var(--lime);
+  color: #10150d;
+  border-radius: 9px;
+  transform: skew(-8deg);
+  padding: 6px;
+  margin-right: 9px;
+}
+.coach .connect {
+  border-radius: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  padding: 0 14px;
+}
+.coach small,
+.coach p {
+  font-size: 13px;
+  color: var(--dim);
+  line-height: 1.55;
+}
+.coach p {
+  margin: 12px 0 17px;
+}
+.coach .eyebrow {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.65px;
+  color: var(--lime);
+  font-weight: 700;
+}
+.coach h1,
+.coach h2,
+.coach h3 {
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+}
+.coach h1 {
+  font-size: clamp(30px, 7.6vw, 42px);
+  margin: 7px 0 20px;
+}
+.coach h3 {
+  font-size: 21px;
+  margin: 18px 0 10px;
+}
+.coach section h3 {
+  margin-top: 0;
+}
+.coach .switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: var(--panel);
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+.coach .switch button {
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dim);
+  padding: 4px;
+}
+.coach .switch [aria-pressed="true"] {
+  background: #333b32;
+  color: var(--lime);
+  box-shadow: inset 0 0 0 1px #627a4c;
+}
+.coach article {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(105deg, #d5ffa1, #a9e95b);
+  color: #12190c;
+  padding: 23px;
+}
+.coach .art {
+  position: absolute;
+  right: -3%;
+  height: 115%;
+  width: 54%;
+  top: -6%;
+  z-index: -1;
+}
+.coach strong {
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1.4px;
+  border: 1px solid #19250c55;
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+.coach h2 {
+  margin: 14px 0 8px;
+  font-size: clamp(32px, 7vw, 46px);
+  max-width: 56%;
+  overflow-wrap: anywhere;
+}
+.coach .line {
+  display: flex;
+  justify-content: start;
+  font-weight: 550;
+  font-size: 13px;
+}
+.coach .line svg {
+  width: 16px;
+}
+.coach .dark {
+  margin-top: 20px;
+  background: #141a10;
+  color: white;
+  padding: 0 17px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.coach section,
+.coach .row,
+.coach dialog {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  padding: 17px;
+  margin: 14px 0;
+}
+.coach .days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 7px;
+}
+.coach .days button {
+  flex-direction: column;
+  border-radius: 14px;
+  padding: 8px 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+.coach .days b,
+.coach .disc {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #eee;
+  background: #252a2d;
+  font-size: 14px;
+}
+.coach .days .selected {
+  background: #333f2b;
+  color: var(--lime);
+}
+.coach .days .now b {
+  outline: 1px solid var(--lime);
+}
+.coach .days .selected b,
+.coach .yes b,
+.coach .disc.yes {
+  background: var(--lime);
+  color: #151916;
+}
+.coach .days .no b,
+.coach .disc.no,
+.coach .warning {
+  color: #ffb397;
+  background: #522c21;
+}
+.coach input:not([type="checkbox"]) {
+  background: #101316;
+  color: #fff;
+  padding: 11px;
+  border-radius: 10px;
+  width: 100%;
+  border: 1px solid #343c41;
+  min-width: 0;
+}
+.coach .line input[type="number"] {
+  width: 90px;
+}
+.coach progress {
+  width: 100%;
+  height: 7px;
+  background: #35393b;
+  border-radius: 10px;
+  overflow: hidden;
+  accent-color: var(--lime);
+  min-width: 0;
+}
+.coach progress::-webkit-progress-bar {
+  background: #35393b;
+}
+.coach progress::-webkit-progress-value {
+  background: var(--lime);
+}
+.coach section .line {
+  margin-top: 10px;
+  gap: 14px;
+}
+.coach .grow {
+  flex: 1;
+  text-align: left;
+}
+.coach .row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 14px;
+  border-radius: 15px;
+}
+.coach .row small,
+.coach .row em {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.coach .row b {
+  display: block;
+  font-size: 14px;
+}
+.coach .row b:first-letter {
+  text-transform: uppercase;
+}
+.coach .box {
+  border: 2px solid #586167;
+  border-radius: 9px;
+  width: 30px;
+  min-height: 30px;
+  color: transparent;
+}
+.coach .box[aria-pressed="true"] {
+  background: var(--lime);
+  border-color: transparent;
+  color: black;
+}
+.coach .detail svg {
+  color: var(--lime);
+  width: 17px;
+}
+.coach .primary,
+.coach .secondary {
+  border-radius: 14px;
+  padding: 14px;
+  width: 100%;
+  font-weight: 650;
+  font-size: 14px;
+  margin: 10px 0;
+}
+.coach .primary,
+.coach .primary:hover:not(:disabled) {
+  background: var(--lime);
+  color: #12170b;
+}
+.coach .secondary {
+  background: #23292c;
+}
+.coach .secondary[aria-pressed="true"],
+.coach .tip {
+  color: var(--lime);
+  background: #283421;
+}
+.coach .tip,
+.coach .warning {
+  padding: 13px;
+  border-radius: 12px;
+}
+.coach nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  max-width: 690px;
+  margin: auto;
+  background: #14181bf7;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+.coach nav button {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.coach nav [aria-current="page"],
+.coach li::marker {
+  color: var(--lime);
+}
+.coach dialog {
+  position: fixed;
+  inset: 0;
+  width: min(94vw, 480px);
+  max-height: 88dvh;
+  margin: auto;
+  color: white;
+  padding: 22px;
+}
+.coach dialog::backdrop {
+  background: #020506cc;
+  backdrop-filter: blur(5px);
+}
+.coach .close {
+  float: right;
+  width: 36px;
+  border-radius: 50%;
+  background: #2c3334;
+}
+.coach ol {
+  list-style: decimal;
+  padding-left: 22px;
+}
+.coach li {
+  padding: 5px;
+}
+.coach dialog h3 {
+  margin-right: 31px;
+}
+.coach #routine {
+  scroll-margin: 14px;
+}
+@media (max-width: 490px) {
+  .coach article {
+    padding: 18px;
+  }
+  .coach .art {
+    right: -6%;
+    width: 51%;
+  }
+  .coach h2 {
+    max-width: 62%;
+    font-size: clamp(25px, 7vw, 32px);
+  }
+  .coach .line {
+    font-size: 12px;
+  }
+  .coach section {
+    padding: 13px;
+  }
+  .coach .days {
+    gap: 1px;
+  }
+  .coach .switch button {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .coach .between small {
+    font-size: 12px;
+  }
+  .coach .days b {
+    width: 29px;
+    height: 29px;
+  }
+}
