@@ -785,8 +785,14 @@ export default function Coach() {
               · Honduras
             </p>
             <p>
-              Un aviso entre las 8 y las 9 p. m. con la rutina y los pasos si no
-              cerraste el día.
+              Avisos de Honduras desde las 10 p. m. cada 30 minutos. A las 11
+              pasan a cada 10 y desde las 11:30 a cada 5. Si el día sigue
+              abierto, a medianoche recibís un mensaje de ánimo.
+            </p>
+            <p>
+              Finalizá el día en la app vinculada o enviá <b>/entrene</b> al
+              bot. Registrar una omisión también detiene los avisos. La sesión
+              se renueva al abrir la app en este navegador.
             </p>
             {cloud ? (
               <>
@@ -798,7 +804,7 @@ export default function Coach() {
                       save({ ...p, alerts: !p.alerts }, { alerts: !p.alerts })
                     }
                   />{" "}
-                  Recordatorio nocturno
+                  Avisos nocturnos
                 </label>
                 <p>
                   {last

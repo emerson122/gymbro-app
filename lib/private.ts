@@ -20,11 +20,26 @@ export async function issue(id: string) {
   await redis.set("gymbro:pair:" + hash(token), "owner:" + id, { ex: 600 });
   return token;
 }
-export async function authorized() {
+const maxAge = 60 * 60 * 24 * 365;
+async function remember(token: string, id: string) {
+  if (!redis) return;
+  await redis.set("gymbro:auth:" + hash(token), "owner:" + id, { ex: maxAge });
+  (await cookies()).set("gymbro_session", token, {
+    maxAge,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
+}
+export async function authorized(renew = false) {
   const k = (await cookies()).get("gymbro_session")?.value;
   if (!k || !redis) return false;
   const id = await owner();
-  return !!id && (await redis.get("gymbro:auth:" + hash(k))) === "owner:" + id;
+  if (!id || (await redis.get("gymbro:auth:" + hash(k))) !== "owner:" + id)
+    return false;
+  if (renew) await remember(k, id);
+  return true;
 }
 export async function login(code: string) {
   if (!redis || code.length > 128) return false;
@@ -34,16 +49,7 @@ export async function login(code: string) {
     (await redis.getdel("gymbro:pair:" + hash(code))) !== "owner:" + id
   )
     return false;
-  const token = randomBytes(32).toString("hex"),
-    maxAge = 60 * 60 * 24 * 60;
-  await redis.set("gymbro:auth:" + hash(token), "owner:" + id, { ex: maxAge });
-  (await cookies()).set("gymbro_session", token, {
-    maxAge,
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-  });
+  await remember(randomBytes(32).toString("hex"), id);
   return true;
 }
 export async function savePlan(p: Plan) {

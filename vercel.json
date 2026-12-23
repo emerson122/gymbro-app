@@ -1,1 +1,8 @@
-{"crons":[{"path":"/api/cron/reminder","schedule":"0 2 * * *"}]}
+{
+  "crons":[{"path":"/api/cron/reminder","schedule":"0 2 * * *"}],
+  "functions":{
+    "app/api/queues/night/route.ts":{
+      "experimentalTriggers":[{"type":"queue/v2beta","topic":"gymbro-night"}]
+    }
+  }
+}

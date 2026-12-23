@@ -15,9 +15,9 @@ Conservá la integración GitHub de main y el proyecto Vercel existente. En prod
 
 Al compilar en producción, scripts/telegram.mjs configura la recepción de mensajes en el dominio de la app con la cabecera secreta de Telegram. Si encuentra otra integración, la deja intacta. Ajustes consulta el estado sin exponer identificadores. El botón de envío alternativo solo usa el chat del propietario y permite una solicitud cada dos minutos.
 
-1. En el chat privado asociado enviá /vincular. Pegá el código en Ajustes de la web. Vence en 10 minutos y se consume una vez. La sesión dura 60 días. Al importar se conservan los días existentes del servidor.
+1. En el chat privado asociado enviá /vincular. Pegá el código en Ajustes de la web. Vence en 10 minutos y se consume una vez. La sesión se renueva por un año al abrir la web con una sesión válida. Cada navegador se vincula por separado. Al importar se conservan los días existentes del servidor.
 2. Enviá /hoy para consultar la rutina y /semana para ver el balance. /entrene confirma manualmente el día y sus ejercicios. Volvé a cargar la página tras registrar desde otro dispositivo. /snack y /cai se conservan.
-3. Vercel Cron ejecuta /api/cron/reminder a las 02 UTC en producción. En Honduras corresponde a las 20 h del día anterior, con hasta una hora de variación en Hobby. Se omiten días cerrados y se bloquean duplicados. Ajustes muestra el último envío aceptado por Telegram. Un fallo queda visible en los logs de Vercel. Los avisos antiguos de racha y nutrición ya no están programados.
+3. Vercel Cron prepara la agenda a las 02 UTC. Vercel Queues entrega los avisos para Honduras a las 22:00, 22:30, 23:00, 23:10, 23:20, 23:30, 23:35, 23:40, 23:45, 23:50 y 23:55. A medianoche se consulta el día anterior para el mensaje de ánimo. Cada envío comprueba el estado sincronizado y respeta las omisiones. El consumidor privado recibe también una prueba sin mensaje al usuario. GET /api/telegram/agenda permite verificar su recepción y preparar la agenda fija si el despliegue ocurrió después del cron. Los registros locales solo se reflejan tras vincular e importar.
 
 ## Desarrollo
 

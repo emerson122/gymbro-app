@@ -20,7 +20,7 @@ export async function GET() {
     process.env.TELEGRAM_WEBHOOK_SECRET &&
     (await owner())
   );
-  if (!(await authorized())) return Response.json({ ready });
+  if (!(await authorized(true))) return Response.json({ ready });
   return Response.json({
     ready,
     plan: await getPlan(),
