@@ -1,24 +1,32 @@
 import { NextRequest } from "next/server";
 import { sendTelegramMessage, TelegramUpdate } from "@/lib/telegram";
-import { getPlan, savePlan, issue, owner, link } from "@/lib/private";
-import { todayHN, reminder, session, summary } from "@/lib/plan";
+import { getPlan, savePlan, hash, issue, owner, link } from "@/lib/private";
+import { lifetime, todayHN, reminder, session, summary } from "@/lib/plan";
 import { randomSnack, formatSnackMessage } from "@/lib/snacks";
 import { updateState } from "@/lib/state";
 import { registerCheatDay } from "@/lib/gamification";
 export async function POST(req: NextRequest) {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (!secret || req.nextUrl.searchParams.get("secret") !== secret)
+  if (
+    !secret ||
+    (req.nextUrl.searchParams.get("secret") !== secret &&
+      req.headers.get("x-telegram-bot-api-secret-token") !== hash(secret))
+  )
     return Response.json({ ok: false }, { status: 401 });
   const msg = ((await req.json()) as TelegramUpdate).message;
   const ok = () => Response.json({ ok: true });
-  if (
-    !msg?.text ||
-    String(msg.chat.id) !== String(await owner()) ||
-    msg.chat.id <= 0
-  )
+  if (!msg?.text || msg.chat.id <= 0) return ok();
+  const cmd = msg.text.trim().toLowerCase().split(/[@\s]/)[0];
+  if (String(msg.chat.id) !== (await owner())) {
+    if (cmd === "/vincular" || cmd === "/start")
+      await sendTelegramMessage(
+        msg.chat.id,
+        "Este chat no está autorizado. Pedí el código desde Ajustes en GymBro. Se enviará únicamente al chat privado asociado.",
+        { parse_mode: undefined },
+      );
     return ok();
-  const cmd = msg.text.trim().toLowerCase(),
-    p = await getPlan(),
+  }
+  const p = await getPlan(),
     d = todayHN(),
     s = session(p, d);
   let reply =
@@ -36,12 +44,15 @@ export async function POST(req: NextRequest) {
       kind: s.kind,
       mode: p.days[d]?.mode || p.mode,
       complete: true,
+      ...(s.kind === 0 ? { walked: true } : {}),
       reason: "",
       done: s.items.map((x) => x[0]),
     };
     await savePlan(p);
     reply =
-      "Día marcado como cumplido. Podés editar los pasos y evaluar tu técnica en " +
+      "Día finalizado ✓ · " +
+      lifetime(p, d) +
+      " días de ejercicio desde agosto. Podés evaluar tu técnica en " +
       link();
   }
   if (cmd === "/semana" || cmd === "/racha") {
@@ -52,7 +63,9 @@ export async function POST(req: NextRequest) {
       a.no +
       " omitidos · " +
       (7 - a.yes - a.no) +
-      " sin cerrar";
+      " sin cerrar · " +
+      lifetime(p, d) +
+      " días de ejercicio desde agosto";
   }
   if (cmd === "/snack") reply = formatSnackMessage(randomSnack());
   if (cmd === "/cai" || cmd === "/caí") {

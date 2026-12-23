@@ -6,7 +6,9 @@ import { initial, Plan } from "./plan";
 export const key = "gymbro:coach:v1";
 export const getPlan = async () => (await storeGet<Plan>(key)) ?? initial;
 export const owner = async () =>
-  process.env.TELEGRAM_CHAT_ID || (await getState()).telegramChatId;
+  String(
+    process.env.TELEGRAM_CHAT_ID || (await getState()).telegramChatId || "",
+  ).trim();
 export const link = () =>
   process.env.APP_URL ||
   "https://" +

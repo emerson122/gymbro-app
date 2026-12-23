@@ -2,14 +2,15 @@ const TELEGRAM_API = "https://api.telegram.org";
 
 function token(): string {
   const t = process.env.TELEGRAM_BOT_TOKEN;
-  if (!t) throw new Error("Falta TELEGRAM_BOT_TOKEN en las variables de entorno");
-  return t;
+  if (!t)
+    throw new Error("Falta TELEGRAM_BOT_TOKEN en las variables de entorno");
+  return t.trim();
 }
 
 export async function sendTelegramMessage(
   chatId: string | number,
   text: string,
-  extra: Record<string, unknown> = {}
+  extra: Record<string, unknown> = {},
 ) {
   const res = await fetch(`${TELEGRAM_API}/bot${token()}/sendMessage`, {
     method: "POST",
@@ -22,17 +23,9 @@ export async function sendTelegramMessage(
     }),
   });
   if (!res.ok) {
-    const body = await res.text();
-    console.error("Error enviando mensaje de Telegram:", res.status, body);
+    console.error("Error enviando mensaje de Telegram:", res.status);
   }
   return res;
-}
-
-export async function setTelegramWebhook(url: string) {
-  const res = await fetch(
-    `${TELEGRAM_API}/bot${token()}/setWebhook?url=${encodeURIComponent(url)}`
-  );
-  return res.json();
 }
 
 // Tipos mínimos del payload que nos manda Telegram al webhook

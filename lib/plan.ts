@@ -164,7 +164,7 @@ export const catalog = [
 export type Mode = "muscle" | "loss";
 export type Day = {
   mode?: Mode;
-  steps?: number;
+  walked?: boolean;
   done?: number[];
   review?: number[];
   reason?: string;
@@ -236,6 +236,29 @@ export const todayHN = () =>
   new Date(Date.now() - 21600000).toISOString().slice(0, 10);
 export const shift = (d: string, n: number) =>
   new Date(Date.parse(d) + 86400000 * n).toISOString().slice(0, 10);
+export const startDay = "2026-08-29";
+export const trackingDay = "2026-12-22";
+export const historical = (d: string) => d >= startDay && d < trackingDay;
+export function dayAt(p: Plan, d: string): Day {
+  const actual = p.days[d];
+  if (!historical(d)) return actual || {};
+  return {
+    kind: 0,
+    complete: !actual?.reason,
+    walked: true,
+    done: [19],
+    ...actual,
+  };
+}
+export function lifetime(p: Plan, through = todayHN()) {
+  const end = through < trackingDay ? shift(through, 1) : trackingDay;
+  let total = Math.max(0, (Date.parse(end) - Date.parse(startDay)) / 86400000);
+  for (const d of Object.keys(p.days)) {
+    if (d < startDay || d > through) continue;
+    total += Number(!!dayAt(p, d).complete) - Number(historical(d));
+  }
+  return total;
+}
 export const index = (d: string) => (new Date(d).getUTCDay() + 6) % 7;
 export const monday = (d: string) => shift(d, -index(d));
 export const week = (d: string) =>
@@ -243,11 +266,12 @@ export const week = (d: string) =>
 export const schedule = [0, 1, 0, 2, 0, 3, 4];
 export function session(p: Plan, d: string) {
   const i = index(d),
-    day = p.days[d] || {},
-    prev = p.days[shift(d, -1)],
+    day = dayAt(p, d),
+    prev = dayAt(p, shift(d, -1)),
     mode = day.mode || p.mode;
   // Only move short weekday blocks. Never double up or make up pain/fatigue.
   const moved =
+    d > trackingDay &&
     (i === 2 || i === 4) &&
     prev?.reason &&
     reasons.slice(0, 4).includes(prev.reason) &&
@@ -271,7 +295,7 @@ export function session(p: Plan, d: string) {
   };
 }
 export function summary(p: Plan, d: string) {
-  const days = week(d).map((k) => p.days[k]);
+  const days = week(d).map((k) => dayAt(p, k));
   return {
     yes: days.filter((a) => a?.complete).length,
     no: days.filter((a) => a?.reason).length,
@@ -279,7 +303,7 @@ export function summary(p: Plan, d: string) {
 }
 export function reminder(p: Plan, d: string) {
   const s = session(p, d),
-    a = p.days[d] || {},
+    a = dayAt(p, d),
     v = summary(p, d);
   const list = s.kind
     ? s.items
@@ -294,15 +318,15 @@ export function reminder(p: Plan, d: string) {
     "GymBro · " + (s.moved ? "Recuperación de sesión · " : "") + s.title,
     (p.mode === "loss" ? "Pérdida de peso" : "Ganancia muscular") +
       " · " +
-      (a.steps || 0) +
-      " / " +
+      (a.walked ? "Caminata completa ✓ · " : "Meta de caminata · ") +
       s.goal +
       " pasos",
     a.complete
       ? "Día cumplido ✓"
       : a.reason
         ? "Día omitido. Retomá cuando estés listo."
-        : list || "Ejercicios listos. Revisá tus pasos y cerrá el día.",
+        : list || "Ejercicios listos. Finalizá el día cuando estés listo.",
     v.yes + " cumplidos · " + v.no + " omitidos esta semana",
+    lifetime(p, d) + " días de ejercicio desde agosto",
   ].join("\n");
 }

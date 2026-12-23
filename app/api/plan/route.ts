@@ -35,6 +35,8 @@ function valid(a: Day) {
     Number.isInteger(a.kind) &&
     a.kind! >= 0 &&
     a.kind! <= 4 &&
+    (a.walked === undefined || typeof a.walked === "boolean") &&
+    (a.complete === undefined || typeof a.complete === "boolean") &&
     (!a.reason || reasons.includes(a.reason)) &&
     !(a.complete && a.reason) &&
     [a.done, a.review].every(
@@ -43,8 +45,6 @@ function valid(a: Day) {
         (Array.isArray(v) &&
           v.every((n) => Number.isInteger(n) && n >= 0 && n < 20)),
     ) &&
-    (a.steps === undefined ||
-      (Number.isInteger(a.steps) && a.steps >= 0 && a.steps <= 150000)) &&
     Object.values(a.notes || {}).every(
       (x) => typeof x === "string" && x.length <= 180,
     )

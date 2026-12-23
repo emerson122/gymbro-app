@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   initial,
+  lifetime,
+  dayAt,
   week,
   session,
   summary,
@@ -34,7 +36,7 @@ test("Only eligible absences move and the bot follows the schedule", () => {
       reminder(p, next).includes("Tren superior"),
       reason === "Trabajo",
     );
-    assert.deepEqual(summary(p, d), { yes: 0, no: 1 });
+    assert.deepEqual(summary(p, d), { yes: 1, no: 1 });
     p.days[d].done = [1];
     assert.equal(session(p, next).moved, false);
   }
@@ -48,4 +50,21 @@ test("Recorded days keep their goals and the bot omits completed exercises", () 
   assert.ok(!reminder(p, d).includes(catalog[0][0]));
   assert.equal(catalog.length, 20);
   for (const item of catalog) assert.match(item[3], /^[\w-]{11}$/);
+});
+test("Walking history and distinct finalized dates", () => {
+  assert.equal(lifetime(initial, "2026-12-21"), 115);
+  assert.equal(lifetime(initial, d), 115);
+  assert.equal(lifetime(initial, "2026-08-28"), 0);
+  const plan = { ...initial, days: { [d]: { walked: true } } };
+  assert.equal(lifetime(plan, d), 115);
+  plan.days[d].complete = true;
+  assert.equal(lifetime(plan, d), 116);
+  plan.days[d].complete = true;
+  assert.equal(lifetime(plan, next), 116);
+  assert.equal(summary(plan, d).yes, 2);
+  plan.days[d].complete = false;
+  assert.equal(lifetime(plan, d), 115);
+  plan.days["2026-08-29"] = { complete: false, reason: "Trabajo" };
+  assert.equal(lifetime(plan, d), 114);
+  assert.equal(dayAt(plan, "2026-08-30").complete, true);
 });

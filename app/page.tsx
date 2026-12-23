@@ -2,6 +2,10 @@
 import { useState, useEffect, useRef } from "react";
 import {
   catalog,
+  dayAt,
+  lifetime,
+  historical,
+  startDay,
   Plan,
   Day,
   initial,
@@ -160,6 +164,68 @@ const fmt = (d: string, long = false) =>
     ...(long ? { weekday: "long" } : {}),
   });
 const number = (n: number) => n.toLocaleString("en-US");
+const feedback: Record<string, string> = {
+  ok: "Telegram reconoce el bot y el chat privado.",
+  config: "Falta configurar el bot o el almacenamiento en Vercel.",
+  chat: "No se pudo validar el chat privado. Abrí el bot original, pulsá Iniciar y revisá el chat asociado.",
+  token:
+    "Telegram rechazó la credencial del bot. Revisá su configuración en Vercel.",
+  missing:
+    "Falta conectar los comandos del bot. Podés solicitar el código desde aquí.",
+  different: "Los comandos llegan a otra dirección. Pedí el código aquí.",
+  mismatch: "El bot necesita actualizar su conexión. Pedí el código aquí.",
+  delivery:
+    "Telegram reportó un problema de entrega. Usá el botón para pedir un código.",
+  offline: "No pudimos verificar Telegram. Volvé a intentarlo.",
+  wait: "Ya se pidió un código. Revisá Telegram o esperá dos minutos.",
+  blocked: "Desbloqueá el bot en Telegram y pulsá Iniciar.",
+  sent: "Código enviado al chat privado asociado. Vence en 10 minutos.",
+  linked: "Ya estás vinculado. Recargá la página.",
+};
+function Pair({ cloud }: { cloud: boolean }) {
+  const [info, setInfo] = useState("Verificando Telegram…"),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const c = new AbortController();
+    fetch("/api/telegram/pair", { signal: c.signal, cache: "no-store" })
+      .then((r) => r.json())
+      .then((x) => setInfo(feedback[x.status] || feedback.offline))
+      .catch(() => {
+        if (!c.signal.aborted) setInfo(feedback.offline);
+      });
+    return () => c.abort();
+  }, []);
+  return (
+    <>
+      <p role="status">{info}</p>
+      {!cloud && (
+        <button
+          className="secondary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              const res = await fetch("/api/telegram/pair", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: "{}",
+              });
+              const x = await res.json();
+              setInfo(feedback[x.status] || feedback.offline);
+            } catch {
+              setInfo(feedback.offline);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <I n="send" />
+          {busy ? "Enviando…" : "Enviarme código por Telegram"}
+        </button>
+      )}
+    </>
+  );
+}
 const views = ["home", "week", "stats", "settings"];
 const post = (v: unknown) =>
   fetch("/api/plan", {
@@ -224,11 +290,12 @@ export default function Coach() {
     else dialog.current?.close();
   }, [id, skip]);
   if (!today) return <p style={{ padding: 32 }}>Preparando tu semana…</p>;
-  const a: Day = p.days[d] || {},
+  const a: Day = dayAt(p, d),
     s = session(p, d),
     days = week(d),
     cnt = summary(p, d),
-    future = d > today;
+    future = d > today || d < startDay;
+  const total = lifetime(p, today);
   const dates = Object.keys(p.days).sort().reverse();
   const scores = catalog
     .map((x, i) => {
@@ -273,12 +340,12 @@ export default function Coach() {
     });
   }
   function edit(change: Day) {
-    if (future) return;
+    if (future || d < startDay) return;
     const current = snapshot.current;
     const day = {
       mode: current.mode,
       kind: s.kind,
-      ...current.days[d],
+      ...dayAt(current, d),
       ...change,
     };
     save(
@@ -297,6 +364,7 @@ export default function Coach() {
     const arr = a[field] || [],
       remove = arr.includes(i);
     edit({
+      ...(i === 19 && field === "done" ? { walked: !remove } : {}),
       [field]: remove ? arr.filter((n) => n !== i) : [...arr, i],
       ...(field === "done"
         ? { complete: remove ? false : a.complete, reason: "" }
@@ -304,9 +372,9 @@ export default function Coach() {
     });
   }
   const flag = (k: string) =>
-    p.days[k]?.complete ? "yes" : p.days[k]?.reason ? "no" : "";
+    dayAt(p, k).complete ? "yes" : dayAt(p, k).reason ? "no" : "";
   const row = (k: string) => {
-    const b = p.days[k],
+    const b = dayAt(p, k),
       r = session(p, k);
     return (
       <button key={k} className="row" onClick={() => go(k)}>
@@ -468,6 +536,16 @@ export default function Coach() {
               </button>
             </div>
           </article>
+          <section className="between lifetime">
+            <span className="disc">
+              <I n="stats" />
+            </span>
+            <span className="grow">
+              <b>Días de ejercicio</b>
+              <small>Desde el 29 de agosto de 2026</small>
+            </span>
+            <strong aria-live="polite">{number(total)}</strong>
+          </section>
           <section>
             <div className="between">
               <button onClick={() => view("week")}>
@@ -506,34 +584,23 @@ export default function Coach() {
               ))}
             </div>
           </section>
-          <section>
-            <div className="between">
-              <b>Pasos del día</b>
-              <small>Meta · {number(s.goal)}</small>
-            </div>
-            <div className="line">
-              <input
-                aria-label="Pasos del día"
-                type="number"
-                min="0"
-                max="150000"
-                inputMode="numeric"
-                placeholder="0"
+          {s.kind > 0 && (
+            <section className="between walkGoal">
+              <div>
+                <b>Caminata</b>
+                <small>Meta · {number(s.goal)} pasos</small>
+              </div>
+              <button
                 disabled={future}
-                value={a.steps ?? ""}
-                onChange={(e) =>
-                  edit({
-                    steps: Math.min(
-                      150000,
-                      Math.max(0, Math.floor(Number(e.target.value))),
-                    ),
-                  })
-                }
-              />
-              <progress value={a.steps || 0} max={s.goal} />
-              <em>{Math.round((100 * (a.steps || 0)) / s.goal)}%</em>
-            </div>
-          </section>
+                className="secondary"
+                aria-pressed={!!a.walked}
+                onClick={() => edit({ walked: !a.walked })}
+              >
+                <I n="check" />
+                {a.walked ? "Completada" : "La completé"}
+              </button>
+            </section>
+          )}
           <div id="routine" className="between">
             <h3>{s.kind ? "Ejercicios" : "Guía de caminata"}</h3>
             <small>
@@ -578,7 +645,11 @@ export default function Coach() {
             </div>
           ))}
           {future ? (
-            <p>Vista previa. El registro se habilita el {fmt(d)}.</p>
+            <p>
+              {d < startDay
+                ? "Fecha anterior al inicio del registro."
+                : "Vista previa. El registro se habilita el " + fmt(d) + "."}
+            </p>
           ) : a.reason || a.complete ? (
             <section>
               <b>
@@ -589,7 +660,7 @@ export default function Coach() {
                   ? session(p, shift(d, 1)).moved
                     ? "Pasamos la sesión al " + fmt(shift(d, 1)) + "."
                     : "Retomá el calendario cuando estés listo, sin duplicar sesiones."
-                  : "El conteo semanal ya se actualizó."}
+                  : "Día incluido en el total acumulado."}
               </p>
               <button
                 className="secondary"
@@ -601,20 +672,22 @@ export default function Coach() {
           ) : (
             <>
               <p>
-                Confirmá el día según lo que lograste. Los pasos se registran
-                por separado.
+                {historical(d)
+                  ? "Caminata registrada desde agosto."
+                  : "Finalizar suma un solo día al total. No necesitás anotar pasos."}
               </p>
               <button
                 className="primary"
                 onClick={() =>
                   edit({
                     complete: true,
+                    ...(s.kind === 0 ? { walked: true } : {}),
                     reason: "",
                     done: s.items.map((x) => x[0]),
                   })
                 }
               >
-                <I n="check" /> Marcar día cumplido
+                <I n="check" /> Finalizado
               </button>
               <button className="secondary" onClick={() => omit(true)}>
                 No pude completar el día
@@ -640,9 +713,8 @@ export default function Coach() {
               {cnt.yes} cumplidos · {cnt.no} omitidos
             </h3>
             <p>
-              {7 - cnt.yes - cnt.no} días sin cerrar ·{" "}
-              {number(days.reduce((t, k) => t + (p.days[k]?.steps || 0), 0))}{" "}
-              pasos registrados
+              {7 - cnt.yes - cnt.no} días sin cerrar · {number(total)} días de
+              ejercicio desde agosto
             </p>
             <progress max="7" value={cnt.yes} />
           </section>
@@ -705,9 +777,10 @@ export default function Coach() {
           </section>
           <section>
             <h3>Telegram</h3>
+            <Pair cloud={cloud} />
             <p>
               {ready
-                ? "Servidor configurado"
+                ? "Avisos configurados"
                 : "Conexión del bot pendiente de verificar"}{" "}
               · Honduras
             </p>
@@ -747,9 +820,9 @@ export default function Coach() {
             ) : (
               <>
                 <p>
-                  Escribí <b>/vincular</b> en el chat privado del bot GymBro ya
-                  asociado. Pegá el código de un solo uso aquí antes de 10
-                  minutos. Nunca ingresés el token del bot.
+                  También podés escribir <b>/vincular</b> en el chat privado del
+                  bot GymBro ya asociado. Pegá el código de un solo uso aquí
+                  antes de 10 minutos. Nunca ingresés el token del bot.
                 </p>
                 <form
                   onSubmit={async (e) => {
@@ -835,13 +908,26 @@ export default function Coach() {
             <>
               <small className="eyebrow">{x[1]}</small>
               <h3>{x[0]}</h3>
+              <iframe
+                key={x[3]}
+                title={"Demostración de " + x[0]}
+                className="demo"
+                src={
+                  "https://www.youtube-nocookie.com/embed/" +
+                  x[3] +
+                  "?playsinline=1&rel=0"
+                }
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                allowFullScreen
+              />
               <a
                 className="primary"
                 target="_blank"
                 rel="noopener noreferrer"
                 href={"https://www.youtube.com/watch?v=" + x[3]}
               >
-                <I n="play" /> Ver demostración en YouTube ↗
+                <I n="play" /> Abrir en YouTube ↗
               </a>
               <ol>
                 {x[4].split("|").map((t) => (

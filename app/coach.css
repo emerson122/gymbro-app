@@ -413,3 +413,34 @@ body:has(.coach) {
     height: 29px;
   }
 }
+.coach .lifetime strong {
+  font-size: 32px;
+  letter-spacing: -1.3px;
+  border: 0;
+  padding: 0;
+  color: var(--lime);
+}
+.coach .lifetime small,
+.coach .walkGoal small {
+  display: block;
+}
+.coach .lifetime .disc {
+  background: #2a3824;
+  color: var(--lime);
+  width: 40px;
+  height: 40px;
+}
+.coach .walkGoal .secondary {
+  width: auto;
+  margin: 0;
+  padding: 11px;
+}
+.coach .demo {
+  border: 0;
+  width: 100%;
+  aspect-ratio: 16/9;
+  min-height: 200px;
+  display: block;
+  border-radius: 14px;
+  background: #080a0b;
+}
