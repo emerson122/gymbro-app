@@ -9,7 +9,7 @@ import {
   hash,
 } from "@/lib/private";
 import { redis } from "@/lib/redis";
-import { todayHN, reasons, shift, Day } from "@/lib/plan";
+import { todayHN, reasons, shift, Day, efforts } from "@/lib/plan";
 export const dynamic = "force-dynamic";
 const error = (status: number) => Response.json({ ok: false }, { status });
 export async function GET() {
@@ -32,6 +32,9 @@ function valid(a: Day) {
     a &&
     typeof a === "object" &&
     (!a.mode || ["muscle", "loss"].includes(a.mode)) &&
+    (a.effort === undefined || efforts.includes(a.effort)) &&
+    (a.level === undefined || [1, 2, 3].includes(a.level)) &&
+    (a.easy === undefined || typeof a.easy === "boolean") &&
     Number.isInteger(a.kind) &&
     a.kind! >= 0 &&
     a.kind! <= 4 &&

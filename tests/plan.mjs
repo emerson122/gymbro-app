@@ -68,3 +68,37 @@ test("Walking history and distinct finalized dates", () => {
   assert.equal(lifetime(plan, d), 114);
   assert.equal(dayAt(plan, "2026-08-30").complete, true);
 });
+test("Gradual progression stays separate for each region and responds to soreness", () => {
+  const p = { ...initial, days: {} };
+  const sets = (d) => session(p, d).items.reduce((n, [, s]) => n + s, 0);
+  for (const [date, want] of [
+    ["2026-12-24", 3],
+    ["2026-12-27", 3],
+    ["2026-12-31", 5],
+    ["2027-01-03", 5],
+    ["2027-01-07", 8],
+  ]) {
+    const s = session(p, date);
+    assert.equal(sets(date), want);
+    p.days[date] = {
+      kind: s.kind,
+      level: s.level,
+      effort: s.effort,
+      complete: true,
+      easy: true,
+    };
+  }
+  assert.equal(sets("2027-01-09"), 3);
+  const k = "2027-01-10";
+  p.days[k] = { kind: 4, effort: "strong" };
+  assert.equal(sets(k), 12);
+  p.days[k].effort = "light";
+  assert.equal(sets(k), 2);
+  assert.equal(session(p, k).goal, 0);
+  assert.match(reminder(p, k), /Sin meta de pasos/);
+  assert.equal(sets("2027-01-14"), 3);
+  p.days[k] = { kind: 4, effort: "rest", reason: "Dolor o lesión" };
+  assert.equal(sets(k), 0);
+  assert.equal(session(p, "2027-01-11").moved, false);
+  assert.match(reminder(p, k), /Descanso registrado/);
+});

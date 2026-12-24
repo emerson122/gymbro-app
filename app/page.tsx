@@ -2,6 +2,8 @@
 import { useState, useEffect, useRef } from "react";
 import {
   catalog,
+  prescription,
+  Effort,
   dayAt,
   lifetime,
   historical,
@@ -345,6 +347,8 @@ export default function Coach() {
     const day = {
       mode: current.mode,
       kind: s.kind,
+      level: s.level,
+      effort: s.effort,
       ...dayAt(current, d),
       ...change,
     };
@@ -352,6 +356,14 @@ export default function Coach() {
       { ...current, days: { ...current.days, [d]: day } },
       { days: { [d]: day } },
     );
+  }
+  function choose(effort: Effort) {
+    edit({
+      effort,
+      easy: false,
+      reason: effort === "rest" ? "Dolor o lesión" : "",
+      complete: false,
+    });
   }
   function go(k: string, v = "home") {
     select(k);
@@ -394,7 +406,9 @@ export default function Coach() {
         <span className="grow">
           <b>{fmt(k, true)}</b>
           <small>
-            {r.title} · {number(r.goal)} pasos {r.moved ? "· Reprogramado" : ""}
+            {r.title}{" "}
+            {r.goal ? "· " + number(r.goal) + " pasos" : "· Sin meta de pasos"}{" "}
+            {r.moved ? "· Reprogramado" : ""}
           </small>
         </span>
         <small>
@@ -504,38 +518,90 @@ export default function Coach() {
               los días sin empezar.
             </p>
           )}
-          <article>
-            <Art walk={!s.kind} />
-            <div className="heroText">
-              <strong>
-                {s.moved ? "REPROGRAMADO" : s.kind ? "FUERZA" : "CAMINATA"}
-              </strong>
-              <h2>{s.title}</h2>
-              <div className="line">
-                <I n="clock" />
-                {s.minutes
-                  ? s.minutes + " min · " + s.items.length + " ejercicios"
-                  : number(s.goal) + " pasos"}
+          {!historical(d) && (
+            <section className="effort">
+              <div className="between">
+                <b>¿Cómo te sentís hoy?</b>
+                {s.kind > 0 && !s.rest && !s.light && (
+                  <em>Nivel {s.level} de 3</em>
+                )}
               </div>
-              <button
-                className="dark"
-                onClick={() =>
-                  document
-                    .getElementById("routine")
-                    ?.scrollIntoView({ behavior: "smooth" })
-                }
-              >
-                {a.complete
-                  ? "Ver registro"
-                  : future
-                    ? "Ver rutina"
-                    : target
-                      ? "Continuar"
-                      : "Empezar"}{" "}
-                <I n="right" />
-              </button>
-            </div>
-          </article>
+              <div className="choices">
+                {(
+                  [
+                    ["gradual", s.kind ? "Gradual" : "Normal"],
+                    ...(s.kind ? [["strong", "Intenso"]] : []),
+                    ["light", "Molestia leve"],
+                    ["rest", "Descanso"],
+                  ] as [Effort, string][]
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    disabled={future || !!a.complete || !!a.reason}
+                    aria-pressed={s.effort === key}
+                    onClick={() => choose(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p>{s.guide}</p>
+              {!s.rest && (
+                <small>
+                  Si el dolor te limita, elegí Descanso. Cierra el día y pausa
+                  los avisos del bot si estás vinculado.
+                </small>
+              )}
+              {s.rest && (
+                <p>
+                  Si sentís debilidad marcada, dolor muy intenso, hinchazón
+                  importante u orina oscura, buscá atención médica urgente.
+                </p>
+              )}
+              {s.rest && !cloud && (
+                <p>
+                  Para silenciar Telegram sin vincular la web, enviá{" "}
+                  <b>/descanso</b> al bot.
+                </p>
+              )}
+            </section>
+          )}
+          {!s.rest && (
+            <article>
+              <Art walk={!s.kind} />
+              <div className="heroText">
+                <strong>
+                  {s.moved ? "REPROGRAMADO" : s.kind ? "FUERZA" : "CAMINATA"}
+                </strong>
+                <h2>{s.title}</h2>
+                <div className="line">
+                  <I n="clock" />
+                  {s.minutes
+                    ? s.minutes +
+                      " min" +
+                      (s.kind ? " · " + s.items.length + " ejercicios" : "")
+                    : number(s.goal) + " pasos"}
+                </div>
+                <button
+                  className="dark"
+                  onClick={() =>
+                    document
+                      .getElementById("routine")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }
+                >
+                  {a.complete
+                    ? "Ver registro"
+                    : future
+                      ? "Ver rutina"
+                      : target
+                        ? "Continuar"
+                        : "Empezar"}{" "}
+                  <I n="right" />
+                </button>
+              </div>
+            </article>
+          )}
           <section className="between lifetime">
             <span className="disc">
               <I n="stats" />
@@ -584,7 +650,7 @@ export default function Coach() {
               ))}
             </div>
           </section>
-          {s.kind > 0 && (
+          {s.kind > 0 && s.goal > 0 && (
             <section className="between walkGoal">
               <div>
                 <b>Caminata</b>
@@ -601,49 +667,73 @@ export default function Coach() {
               </button>
             </section>
           )}
-          <div id="routine" className="between">
-            <h3>{s.kind ? "Ejercicios" : "Guía de caminata"}</h3>
-            <small>
-              {target} de {s.items.length}
-            </small>
-          </div>
-          {s.kind > 0 && (
-            <p>
-              Si estás aprendiendo, empezá con 2 series y peso ligero. Descansá
-              90–180 s. Si aparece dolor, detenete.
-            </p>
+          {!s.rest && (
+            <>
+              <div id="routine" className="between">
+                <h3>{s.kind ? "Ejercicios" : "Guía de caminata"}</h3>
+                <small>
+                  {target} de {s.items.length}
+                </small>
+              </div>
+              {s.kind > 0 && (
+                <p>
+                  {s.light
+                    ? "Usá muy poca resistencia y dejá al menos 4 repeticiones en reserva."
+                    : "Descansá 90–180 s entre series. Si aparece dolor, detenete."}
+                </p>
+              )}
+              {s.items.map(([i, n]) => (
+                <div key={i} className="row">
+                  <button
+                    disabled={future}
+                    aria-label={"Completar " + catalog[i][0]}
+                    aria-pressed={!!a.done?.includes(i)}
+                    className="box"
+                    onClick={() => toggle(i, "done")}
+                  >
+                    <I n="check" />
+                  </button>
+                  <button className="grow detail" onClick={() => open(i)}>
+                    <span className="grow">
+                      <b>{catalog[i][0]}</b>
+                      <small>
+                        {i === 19
+                          ? s.light
+                            ? "Opcional"
+                            : number(s.goal) + " pasos"
+                          : n + " × " + prescription(i, s.level, s.light)}{" "}
+                        · {catalog[i][1]}
+                      </small>
+                      {a.review?.includes(i) ? (
+                        <em>Revisar técnica</em>
+                      ) : scores.find((y) => y.i === i)?.recent &&
+                        !a.done?.includes(i) ? (
+                        <em>Repasá antes de empezar</em>
+                      ) : null}
+                    </span>
+                    <I n="play" />
+                  </button>
+                </div>
+              ))}
+              {s.kind > 0 && !s.light && !future && !a.reason && (
+                <section className="effort">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!a.easy}
+                      onChange={(e) => edit({ easy: e.target.checked })}
+                    />{" "}
+                    Terminé con buena técnica y sin dolor
+                  </label>
+                  <p>
+                    Dos sesiones cómodas del mismo grupo te permiten subir de
+                    nivel. Si marcás dudas de técnica o dolor, volvemos a
+                    empezar suave. Podés actualizar esta valoración después.
+                  </p>
+                </section>
+              )}
+            </>
           )}
-          {s.items.map(([i, n]) => (
-            <div key={i} className="row">
-              <button
-                disabled={future}
-                aria-label={"Completar " + catalog[i][0]}
-                aria-pressed={!!a.done?.includes(i)}
-                className="box"
-                onClick={() => toggle(i, "done")}
-              >
-                <I n="check" />
-              </button>
-              <button className="grow detail" onClick={() => open(i)}>
-                <span className="grow">
-                  <b>{catalog[i][0]}</b>
-                  <small>
-                    {i === 19
-                      ? number(s.goal) + " pasos"
-                      : n + " × " + catalog[i][2]}{" "}
-                    · {catalog[i][1]}
-                  </small>
-                  {a.review?.includes(i) ? (
-                    <em>Revisar técnica</em>
-                  ) : scores.find((y) => y.i === i)?.recent &&
-                    !a.done?.includes(i) ? (
-                    <em>Repasá antes de empezar</em>
-                  ) : null}
-                </span>
-                <I n="play" />
-              </button>
-            </div>
-          ))}
           {future ? (
             <p>
               {d < startDay
@@ -664,7 +754,14 @@ export default function Coach() {
               </p>
               <button
                 className="secondary"
-                onClick={() => edit({ complete: false, reason: "" })}
+                onClick={() =>
+                  edit({
+                    complete: false,
+                    reason: "",
+                    easy: false,
+                    ...(s.rest ? { effort: "gradual" as const } : {}),
+                  })
+                }
               >
                 Reabrir día
               </button>
@@ -672,9 +769,11 @@ export default function Coach() {
           ) : (
             <>
               <p>
-                {historical(d)
-                  ? "Caminata registrada desde agosto."
-                  : "Finalizar suma un solo día al total. No necesitás anotar pasos."}
+                {s.light
+                  ? "Marcá solo los movimientos que hiciste. Si no pudiste moverte con comodidad, elegí Descanso."
+                  : historical(d)
+                    ? "Caminata registrada desde agosto."
+                    : "Finalizar suma un solo día al total. No necesitás anotar pasos."}
               </p>
               <button
                 className="primary"
@@ -683,7 +782,14 @@ export default function Coach() {
                     complete: true,
                     ...(s.kind === 0 ? { walked: true } : {}),
                     reason: "",
-                    done: s.items.map((x) => x[0]),
+                    done: s.light
+                      ? a.done || []
+                      : Array.from(
+                          new Set([
+                            ...(a.done || []),
+                            ...s.items.map((x) => x[0]),
+                          ]),
+                        ),
                   })
                 }
               >
@@ -762,17 +868,18 @@ export default function Coach() {
           <section>
             <h3>{p.mode === "loss" ? "60,000" : "50,000"} pasos por semana</h3>
             <p>
-              Martes y jueves · 45 min de fuerza y{" "}
+              Martes y jueves · hasta 40 min de fuerza y{" "}
               {p.mode === "loss" ? "6,000" : "5,000"} pasos.
               <br />
-              Sábado y domingo · 75–90 min y{" "}
+              Sábado y domingo · hasta 55 min y{" "}
               {p.mode === "loss" ? "9,000" : "5,000"} pasos.
               <br />
               Lunes, miércoles y viernes · 10,000 pasos, sin pesas.
             </p>
             <p>
-              Ambos planes conservan cuatro sesiones de fuerza. Los cambios se
-              aplican a días sin registro.
+              Las metas son orientativas. Los días de molestia leve o descanso
+              no exigen pasos. Ambos planes conservan cuatro sesiones de fuerza.
+              Los cambios se aplican a días sin registro.
             </p>
           </section>
           <section>

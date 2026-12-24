@@ -22,3 +22,7 @@ Al compilar en producción, scripts/telegram.mjs configura la recepción de mens
 ## Desarrollo
 
 Usá Node 22.18+ y npm ci, npm run dev o npm run build. Para probar la planificación ejecutá node --test tests/plan.mjs. Los videos se muestran dentro de la guía con un enlace alternativo a YouTube y pueden cambiar de disponibilidad.
+
+## Carga diaria
+
+Gradual e Intenso ajustan el esfuerzo según las repeticiones en reserva. La progresión separa tren superior e inferior y considera las sesiones de los últimos 35 días. Dos registros cómodos y sin dudas permiten pasar de 3 a 5 series totales, y cuatro habilitan la rutina de nivel 3. Es un criterio orientativo. Molestia leve reduce la sesión, elimina la meta de pasos y permite omitir movimientos. Descanso o /descanso cierra el día por dolor sin añadirlo al total ni trasladar la carga. Para que el bot reciba cambios de la web hace falta una sesión vinculada.

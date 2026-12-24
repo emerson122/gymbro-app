@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     d = todayHN(),
     s = session(p, d);
   let reply =
-    "GymBro · /hoy para consultar la rutina, /entrene para marcarla, /semana para ver el balance, /vincular para conectar la web y /snack para una idea de merienda.";
+    "GymBro · /descanso para descansar por dolor, /hoy para consultar la rutina, /entrene para marcarla, /semana para ver el balance, /vincular para conectar la web y /snack para una idea de merienda.";
   if (cmd === "/vincular")
     reply =
       "Pegá este código en Telegram → Vincular en tu app. Es privado y vence en 10 minutos.\n\n" +
@@ -38,15 +38,38 @@ export async function POST(req: NextRequest) {
       "\n\n" +
       link();
   if (cmd === "/hoy") reply = reminder(p, d) + "\n" + link();
-  if (cmd === "/entrene") {
+  if (cmd === "/descanso" && !p.days[d]?.complete) {
     p.days[d] = {
       ...p.days[d],
       kind: s.kind,
       mode: p.days[d]?.mode || p.mode,
+      effort: "rest",
+      reason: "Dolor o lesión",
+      complete: false,
+      easy: false,
+    };
+    await savePlan(p);
+    reply =
+      "Descanso registrado. Sin más avisos por hoy. No hace falta compensar mañana.";
+  }
+  if (cmd === "/entrene" && s.rest)
+    reply =
+      "Hoy registraste descanso. Si querés cambiarlo, reabrí el día en GymBro.";
+  if (cmd === "/entrene" && !s.rest) {
+    p.days[d] = {
+      ...p.days[d],
+      kind: s.kind,
+      level: s.level,
+      effort: s.effort,
+      mode: p.days[d]?.mode || p.mode,
       complete: true,
       ...(s.kind === 0 ? { walked: true } : {}),
       reason: "",
-      done: s.items.map((x) => x[0]),
+      done: s.light
+        ? p.days[d]?.done || []
+        : Array.from(
+            new Set([...(p.days[d]?.done || []), ...s.items.map((x) => x[0])]),
+          ),
     };
     await savePlan(p);
     reply =

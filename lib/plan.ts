@@ -162,7 +162,12 @@ export const catalog = [
   ],
 ];
 export type Mode = "muscle" | "loss";
+export const efforts = ["gradual", "strong", "light", "rest"] as const;
+export type Effort = (typeof efforts)[number];
 export type Day = {
+  effort?: Effort;
+  level?: number;
+  easy?: boolean;
   mode?: Mode;
   walked?: boolean;
   done?: number[];
@@ -264,6 +269,51 @@ export const monday = (d: string) => shift(d, -index(d));
 export const week = (d: string) =>
   Array.from({ length: 7 }, (_, i) => shift(monday(d), i));
 export const schedule = [0, 1, 0, 2, 0, 3, 4];
+// Progress each body region independently from completed, comfortable sessions.
+function levelFor(p: Plan, d: string, kind: number) {
+  if (!kind) return 1;
+  let good = 0;
+  for (const k of Object.keys(p.days)
+    .filter((k) => k < d && k >= shift(d, -35))
+    .sort()
+    .reverse()) {
+    const a = p.days[k];
+    if (!a.kind || a.kind % 2 !== kind % 2) continue;
+    if (
+      a.effort === "rest" ||
+      a.effort === "light" ||
+      a.reason === "Dolor o lesión" ||
+      a.reason === "Cansancio" ||
+      a.review?.length
+    )
+      break;
+    if (!a.complete) continue;
+    if (!a.easy || !a.level) break;
+    good++;
+    if (good === 4) break;
+  }
+  return 1 + Math.floor(good / 2);
+}
+export function prescription(id: number, level: number, light: boolean) {
+  if (id === 19) return light ? "Paseo opcional" : "A tu ritmo";
+  if (!light && level === 3) return catalog[id][2];
+  const side = catalog[id][2].includes("lado") ? " por lado" : "";
+  return (
+    (id === 11 || id === 17
+      ? light
+        ? "8–10 s"
+        : level === 1
+          ? "10–15 s"
+          : "15–20 s"
+      : id === 14
+        ? "3–5"
+        : light
+          ? "5–6"
+          : level === 1
+            ? "6–8"
+            : "8–10") + side
+  );
+}
 export function session(p: Plan, d: string) {
   const i = index(d),
     day = dayAt(p, d),
@@ -285,12 +335,63 @@ export function session(p: Plan, d: string) {
       : kind > 2
         ? 9000
         : 6000;
+  const effort = day.effort ?? "gradual";
+  const rest = effort === "rest",
+    light = effort === "light";
+  const level =
+    day.level ?? (day.complete && !day.effort ? 3 : levelFor(p, d, kind));
+  const base = blocks[kind];
+  // Use a small selection of basic movements before adding accessories.
+  const basics = kind % 2 ? [0, 2, 4, 3, 1, 6] : [7, 16, 10, 18, 8, 9, 11];
+  const compact = basics.filter((id) => base.some(([i]) => i === id));
+  // Keep old completed workouts intact. Increase only a few sets at each step.
+  const legacy = day.complete && !day.effort && kind > 0;
+  const items = legacy
+    ? base
+    : rest
+      ? []
+      : !kind
+        ? base
+        : light || level < 3
+          ? compact
+              .slice(0, light ? 2 : level === 1 ? 3 : 5)
+              .map((id) => [id, 1])
+          : base.map(([id], i) => [
+              id,
+              i < 2 || (i === 2 && effort === "strong") ? 2 : 1,
+            ]);
+  const guide = rest
+    ? "Hoy descansá. Si el dolor altera el movimiento, no fuerces la zona ni recuperes las series mañana."
+    : light
+      ? "Solo si la molestia es leve y te movés normalmente. Probá 5 minutos suaves. Omití cualquier movimiento que moleste. Si cambia tu técnica, descansá."
+      : !kind
+        ? "Caminá a un ritmo cómodo. Si te duele al caminar, elegí descanso."
+        : effort === "strong"
+          ? "Solo sin dolor. Usá una carga que te permita terminar con 2 repeticiones buenas en reserva. No llegués al fallo."
+          : "Empezá con poco peso. Terminá cada serie sintiendo que todavía podrías hacer 3 o 4 repeticiones con buena técnica.";
   return {
     kind,
-    goal,
-    title: labels[kind],
-    items: blocks[kind],
-    minutes: kind > 2 ? "75–90" : kind ? "45" : "",
+    effort,
+    rest,
+    light,
+    level,
+    guide,
+    goal: light || rest ? 0 : goal,
+    title: rest ? "Descanso" : light ? "Sesión suave" : labels[kind],
+    items,
+    minutes: rest
+      ? ""
+      : light
+        ? "5–10"
+        : !kind
+          ? ""
+          : level === 1
+            ? "10–15"
+            : level === 2
+              ? "20–30"
+              : kind > 2
+                ? "40–55"
+                : "30–40",
     moved: !!kind && !schedule[i],
   };
 }
@@ -305,22 +406,33 @@ export function reminder(p: Plan, d: string) {
   const s = session(p, d),
     a = dayAt(p, d),
     v = summary(p, d);
+  if (s.rest) return "GymBro · Descanso registrado. " + s.guide;
   const list = s.kind
     ? s.items
         .filter(([id]) => !a.done?.includes(id))
         .map(
           ([id, n]) =>
-            "• " + catalog[id][0] + " · " + n + " × " + catalog[id][2],
+            "• " +
+            catalog[id][0] +
+            " · " +
+            n +
+            " × " +
+            prescription(id, s.level, s.light),
         )
         .join("\n")
     : "Caminá a ritmo cómodo, en bloques si querés.";
   return [
     "GymBro · " + (s.moved ? "Recuperación de sesión · " : "") + s.title,
-    (p.mode === "loss" ? "Pérdida de peso" : "Ganancia muscular") +
-      " · " +
-      (a.walked ? "Caminata completa ✓ · " : "Meta de caminata · ") +
-      s.goal +
-      " pasos",
+    s.guide,
+    s.light
+      ? "Sin meta de pasos"
+      : ((a.mode || p.mode) === "loss"
+          ? "Pérdida de peso"
+          : "Ganancia muscular") +
+        " · " +
+        (a.walked ? "Caminata completa ✓ · " : "Meta de caminata · ") +
+        s.goal +
+        " pasos",
     a.complete
       ? "Día cumplido ✓"
       : a.reason
