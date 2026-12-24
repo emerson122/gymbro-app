@@ -533,6 +533,7 @@ export default function Coach() {
                     ...(s.kind ? [["strong", "Intenso"]] : []),
                     ["light", "Molestia leve"],
                     ["rest", "Descanso"],
+                    ...(s.kind ? [["arms", "Descansar bíceps"]] : []),
                   ] as [Effort, string][]
                 ).map(([key, label]) => (
                   <button
@@ -568,10 +569,10 @@ export default function Coach() {
           )}
           {!s.rest && (
             <article>
-              <Art walk={!s.kind} />
+              <Art walk={s.walk} />
               <div className="heroText">
                 <strong>
-                  {s.moved ? "REPROGRAMADO" : s.kind ? "FUERZA" : "CAMINATA"}
+                  {s.moved ? "REPROGRAMADO" : !s.walk ? "FUERZA" : "CAMINATA"}
                 </strong>
                 <h2>{s.title}</h2>
                 <div className="line">
@@ -579,7 +580,7 @@ export default function Coach() {
                   {s.minutes
                     ? s.minutes +
                       " min" +
-                      (s.kind ? " · " + s.items.length + " ejercicios" : "")
+                      (!s.walk ? " · " + s.items.length + " ejercicios" : "")
                     : number(s.goal) + " pasos"}
                 </div>
                 <button
@@ -670,15 +671,15 @@ export default function Coach() {
           {!s.rest && (
             <>
               <div id="routine" className="between">
-                <h3>{s.kind ? "Ejercicios" : "Guía de caminata"}</h3>
+                <h3>{!s.walk ? "Ejercicios" : "Guía de caminata"}</h3>
                 <small>
                   {target} de {s.items.length}
                 </small>
               </div>
-              {s.kind > 0 && (
+              {!s.walk && (
                 <p>
                   {s.light
-                    ? "Usá muy poca resistencia y dejá al menos 4 repeticiones en reserva."
+                    ? "Empezá sin peso y dejá al menos 4 repeticiones en reserva."
                     : "Descansá 90–180 s entre series. Si aparece dolor, detenete."}
                 </p>
               )}

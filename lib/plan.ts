@@ -162,7 +162,7 @@ export const catalog = [
   ],
 ];
 export type Mode = "muscle" | "loss";
-export const efforts = ["gradual", "strong", "light", "rest"] as const;
+export const efforts = ["gradual", "strong", "light", "rest", "arms"] as const;
 export type Effort = (typeof efforts)[number];
 export type Day = {
   effort?: Effort;
@@ -278,10 +278,12 @@ function levelFor(p: Plan, d: string, kind: number) {
     .sort()
     .reverse()) {
     const a = p.days[k];
+    if (a.effort === "arms" && kind % 2 === 1) break;
     if (!a.kind || a.kind % 2 !== kind % 2) continue;
     if (
       a.effort === "rest" ||
       a.effort === "light" ||
+      a.effort === "arms" ||
       a.reason === "Dolor o lesión" ||
       a.reason === "Cansancio" ||
       a.review?.length
@@ -337,7 +339,9 @@ export function session(p: Plan, d: string) {
         : 6000;
   const effort = day.effort ?? "gradual";
   const rest = effort === "rest",
-    light = effort === "light";
+    light = effort === "light" || effort === "arms";
+  const arms = effort === "arms",
+    walk = !kind || (arms && kind % 2 === 1);
   const level =
     day.level ?? (day.complete && !day.effort ? 3 : levelFor(p, d, kind));
   const base = blocks[kind];
@@ -346,29 +350,42 @@ export function session(p: Plan, d: string) {
   const compact = basics.filter((id) => base.some(([i]) => i === id));
   // Keep old completed workouts intact. Increase only a few sets at each step.
   const legacy = day.complete && !day.effort && kind > 0;
-  const items = legacy
-    ? base
+  const items = arms
+    ? walk
+      ? [[19, 1]]
+      : [
+          [16, 1],
+          [10, 1],
+        ]
+    : legacy
+      ? base
+      : rest
+        ? []
+        : !kind
+          ? base
+          : light || level < 3
+            ? compact
+                .slice(0, light ? 2 : level === 1 ? 3 : 5)
+                .map((id) => [id, 1])
+            : base.map(([id], i) => [
+                id,
+                i < 2 || (i === 2 && effort === "strong") ? 2 : 1,
+              ]);
+  const guide = arms
+    ? "Descansá los bíceps. " +
+      (walk
+        ? "Caminá solo si mover los brazos no te molesta."
+        : "Sin mancuernas ni apoyo de peso sobre los brazos. Relajá las manos.") +
+      " Si te duele, detenete y elegí Descanso."
     : rest
-      ? []
-      : !kind
-        ? base
-        : light || level < 3
-          ? compact
-              .slice(0, light ? 2 : level === 1 ? 3 : 5)
-              .map((id) => [id, 1])
-          : base.map(([id], i) => [
-              id,
-              i < 2 || (i === 2 && effort === "strong") ? 2 : 1,
-            ]);
-  const guide = rest
-    ? "Hoy descansá. Si el dolor altera el movimiento, no fuerces la zona ni recuperes las series mañana."
-    : light
-      ? "Solo si la molestia es leve y te movés normalmente. Probá 5 minutos suaves. Omití cualquier movimiento que moleste. Si cambia tu técnica, descansá."
-      : !kind
-        ? "Caminá a un ritmo cómodo. Si te duele al caminar, elegí descanso."
-        : effort === "strong"
-          ? "Solo sin dolor. Usá una carga que te permita terminar con 2 repeticiones buenas en reserva. No llegués al fallo."
-          : "Empezá con poco peso. Terminá cada serie sintiendo que todavía podrías hacer 3 o 4 repeticiones con buena técnica.";
+      ? "Hoy descansá. Si el dolor altera el movimiento, no fuerces la zona ni recuperes las series mañana."
+      : light
+        ? "Solo si la molestia es leve y te movés normalmente. Probá 5 minutos suaves. Omití cualquier movimiento que moleste. Si cambia tu técnica, descansá."
+        : !kind
+          ? "Caminá a un ritmo cómodo. Si te duele al caminar, elegí descanso."
+          : effort === "strong"
+            ? "Solo sin dolor. Usá una carga que te permita terminar con 2 repeticiones buenas en reserva. No llegués al fallo."
+            : "Empezá con poco peso. Terminá cada serie sintiendo que todavía podrías hacer 3 o 4 repeticiones con buena técnica.";
   return {
     kind,
     effort,
@@ -376,8 +393,18 @@ export function session(p: Plan, d: string) {
     light,
     level,
     guide,
+    walk,
+    arms,
     goal: light || rest ? 0 : goal,
-    title: rest ? "Descanso" : light ? "Sesión suave" : labels[kind],
+    title: arms
+      ? walk
+        ? "Paseo suave"
+        : "Piernas sin peso"
+      : rest
+        ? "Descanso"
+        : light
+          ? "Sesión suave"
+          : labels[kind],
     items,
     minutes: rest
       ? ""
@@ -407,7 +434,7 @@ export function reminder(p: Plan, d: string) {
     a = dayAt(p, d),
     v = summary(p, d);
   if (s.rest) return "GymBro · Descanso registrado. " + s.guide;
-  const list = s.kind
+  const list = !s.walk
     ? s.items
         .filter(([id]) => !a.done?.includes(id))
         .map(

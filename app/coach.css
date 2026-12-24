@@ -479,3 +479,6 @@ body:has(.coach) {
   height: 20px;
   flex-shrink: 0;
 }
+.coach .choices button:nth-child(5) {
+  grid-column: 1/-1;
+}

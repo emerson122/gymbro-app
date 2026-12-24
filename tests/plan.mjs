@@ -102,3 +102,18 @@ test("Gradual progression stays separate for each region and responds to sorenes
   assert.equal(session(p, "2027-01-11").moved, false);
   assert.match(reminder(p, k), /Descanso registrado/);
 });
+test("Biceps protection excludes all loaded arm work, including rows", () => {
+  for (const [date, expected] of [
+    ["2026-12-24", [16, 10]],
+    ["2026-12-26", [19]],
+  ]) {
+    const p = { ...initial, days: { [date]: { effort: "arms" } } };
+    const s = session(p, date);
+    assert.deepEqual(
+      s.items.map(([id]) => id),
+      expected,
+    );
+    assert.equal(s.goal, 0);
+    assert.ok(!reminder(p, date).includes("Remo"));
+  }
+});
